@@ -257,13 +257,30 @@ with tab_overview:
     cmp_fig = FIGURES_DIR / "comparison_e1_vs_e2.png"
     if pr_fig.exists():
         fig_col1.image(str(pr_fig), caption="PR / ROC curves + confusion matrix — E1 seed 0 (test set, read once)")
+        with fig_col1.expander("ℹ️ About this chart", expanded=False):
+            st.caption(
+                "Shows how well our main model catches fraud on unseen test data. "
+                "The bottom table counts how many frauds were caught vs. missed, and how many normal transactions were accidentally flagged. "
+                "Because fraud is very rare (only 0.17% of all transactions), the top-left Precision-Recall curve is the most honest report card."
+            )
     if cmp_fig.exists():
         fig_col2.image(str(cmp_fig), caption="E1 vs E2 comparison across all seeds")
+        with fig_col2.expander("ℹ️ About this chart", expanded=False):
+            st.caption(
+                "Compares two ways of training the model: E1 (trained only on normal transactions) vs. E2 (trained on mixed data that includes a tiny amount of fraud). "
+                "E1 performs much better across all 5 test runs, proving that keeping fraud out of the training data helps the model spot it later."
+            )
 
     imb_fig = FIGURES_DIR / "class_imbalance_effect.png"
     if imb_fig.exists():
         with st.expander("Class imbalance effect on precision"):
             st.image(str(imb_fig))
+            with st.expander("ℹ️ About this chart", expanded=False):
+                st.caption(
+                    "Explains why false alarms happen when fraud is rare. In real life, only ~17 out of 10,000 transactions are fraudulent, "
+                    "so even a very careful model will raise some false alarms on normal purchases. "
+                    "If fraud were more common (say 10%), the exact same model would be right about 9 out of 10 times it flags something."
+                )
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -400,6 +417,11 @@ with tab_score:
                 plt.tight_layout()
                 st.pyplot(fig)
                 plt.close(fig)
+                with st.expander("ℹ️ About this chart", expanded=False):
+                    st.caption(
+                        "Breaks down the unusualness score for each individual feature of this transaction. "
+                        "Taller bars show which specific features looked most unfamiliar to the model and caused it to flag the transaction."
+                    )
 
             except Exception as e:
                 st.error(f"Error: {e}")
@@ -495,6 +517,12 @@ with tab_generate:
             plt.tight_layout()
             st.pyplot(fig)
             plt.close(fig)
+            with st.expander("ℹ️ About this chart", expanded=False):
+                st.caption(
+                    "Shows the dollar amounts of the fake (synthetic) transactions created by our model. "
+                    "The left chart shows actual dollar amounts (most are small everyday purchases, with a few larger ones), "
+                    "and the right chart shows the same numbers on a compressed scale so smaller amounts are easier to see."
+                )
 
             # Download
             csv_bytes = synth_df.to_csv(index=False).encode()
@@ -539,14 +567,34 @@ with tab_generate:
     col_a, col_b = st.columns(2)
     if synth_fig.exists():
         col_a.image(str(synth_fig), caption="Decoder-mean synthetic vs real distributions")
+        with col_a.expander("ℹ️ About this chart", expanded=False):
+            st.caption(
+                "Compares our generated fake transactions against real normal transactions feature by feature. "
+                "The model captures the average values well, though the fake data is slightly smoother and less spread out than real data."
+            )
     if synth_fig_noise.exists():
         col_b.image(str(synth_fig_noise), caption="Decoder-mean + noise vs real distributions")
+        with col_b.expander("ℹ️ About this chart", expanded=False):
+            st.caption(
+                "Adds a small amount of realistic randomness to the generated transactions. "
+                "This makes the spread of values match real-world transactions much more closely."
+            )
 
     col_c, col_d = st.columns(2)
     if pca_fig.exists():
         col_c.image(str(pca_fig), caption="PCA overlay: synthetic vs real (2-D)")
+        with col_c.expander("ℹ️ About this chart", expanded=False):
+            st.caption(
+                "Squashes all 29 transaction features down into a simple 2D map so we can visually compare real and fake data. "
+                "The generated points overlap nicely with the real ones, showing the model creates realistic combinations."
+            )
     if corr_fig.exists():
         col_d.image(str(corr_fig), caption="Correlation structure: real vs synthetic")
+        with col_d.expander("ℹ️ About this chart", expanded=False):
+            st.caption(
+                "Checks whether relationships between features (like how transaction Amount relates to other patterns) are preserved in the fake data. "
+                "Similar colour patterns between the real and synthetic grids mean the model learned how features move together."
+            )
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -569,8 +617,19 @@ with tab_latent:
 
     if lat_fig.exists():
         st.image(str(lat_fig), caption="2-D PCA of latent means μ — E1 (left) vs E2 (right), coloured by predicted label")
+        with st.expander("ℹ️ About this chart: Latent Space Projection (E1 vs E2)", expanded=False):
+            st.caption(
+                "Shows how the model internally groups transactions on a 2D map. "
+                "In E1 (left), unusual transactions naturally stand apart from normal ones even though the model was never told what fraud looks like. "
+                "In E2 (right), mixing fraud into training makes the groups overlap more."
+            )
     if lat_dim_fig.exists():
         st.image(str(lat_dim_fig), caption="Per-dimension KL divergence (active latent units) — E1 seed 0")
+        with st.expander("ℹ️ About this chart: Active Latent Dimensions", expanded=False):
+            st.caption(
+                "The model compresses every transaction into 8 summary numbers. "
+                "Taller bars show which of those 8 slots are actively being used to store meaningful differences between transactions."
+            )
 
     # Interactive: live PCA from model (requires model + data)
     st.markdown("---")
@@ -612,6 +671,11 @@ with tab_latent:
     plt.tight_layout()
     st.pyplot(fig)
     plt.close(fig)
+    with st.expander("ℹ️ About this chart: Score Distributions & Counts", expanded=False):
+        st.caption(
+            "Left: compares the unusualness scores of transactions marked normal (blue) vs. flagged (red), separated by the dashed cutoff line. "
+            "Right: shows the total count of normal vs. flagged transactions in the test set."
+        )
 
     # Reconstruction figures
     recon_fig = FIGURES_DIR / "reconstruction_per_feature.png"
@@ -621,8 +685,18 @@ with tab_latent:
         rc1, rc2 = st.columns(2)
         if recon_fig.exists():
             rc1.image(str(recon_fig), caption="Per-feature reconstruction MSE on test-set legitimate rows")
+            with rc1.expander("ℹ️ About this chart", expanded=False):
+                st.caption(
+                    "Shows how accurately the model reproduces each feature for normal transactions. "
+                    "Shorter bars mean the model learned that feature very well."
+                )
         if recon_scatter.exists():
             rc2.image(str(recon_scatter), caption="Real vs reconstructed (selected features)")
+            with rc2.expander("ℹ️ About this chart", expanded=False):
+                st.caption(
+                    "Compares the original transaction values against what the model rebuilt. "
+                    "Dots lying close to the diagonal line mean the model reconstructed those values accurately."
+                )
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -680,12 +754,21 @@ with tab_results:
         plt.tight_layout()
         st.pyplot(fig)
         plt.close(fig)
+        with st.expander("ℹ️ About this chart: Training & Validation Curves", expanded=False):
+            st.caption(
+                "Tracks how the model improved while learning over time across 5 independent runs. "
+                "As the lines drop and flatten out, it shows the model steadily learned normal transaction patterns and stopped before overfitting."
+            )
 
     # Pre-built training curve image for seed 0
     tc_fig = FIGURES_DIR / "training_curves_e1_seed0.png"
     if tc_fig.exists():
         with st.expander("Training curves — E1 seed 0 (Colab figure)"):
             st.image(str(tc_fig))
+            with st.expander("ℹ️ About this chart", expanded=False):
+                st.caption(
+                    "A closer look at how our main model (seed 0) learned step by step, showing its prediction error shrinking over training epochs."
+                )
 
     # ── Threshold sensitivity ─────────────────────────────────────────────
     st.subheader("Threshold sensitivity (E1 seed 0)")
@@ -704,6 +787,11 @@ with tab_results:
     plt.tight_layout()
     st.pyplot(fig)
     plt.close(fig)
+    with st.expander("ℹ️ About this chart: Threshold Sensitivity", expanded=False):
+        st.caption(
+            "Shows the trade-off between catching more fraud (Recall) and avoiding false alarms (Precision) as we make the alarm stricter from left to right. "
+            "The dashed line marks our chosen balance point."
+        )
     st.caption(
         "⚠️ These values are post-hoc analyses on the test set shown for context. "
         "They were **never** used to select τ — τ was fixed at the 99th validation percentile before any test evaluation."
@@ -714,6 +802,11 @@ with tab_results:
     pr_fig = FIGURES_DIR / "test_pr_roc_confusion_e1.png"
     if pr_fig.exists():
         st.image(str(pr_fig), use_container_width=True)
+        with st.expander("ℹ️ About this chart: PR / ROC / Confusion Matrix", expanded=False):
+            st.caption(
+                "Summary report card for our main model on unseen test transactions: "
+                "it successfully caught 55 out of 73 frauds while keeping false alarms under 1% on normal purchases."
+            )
 
     score_dist_fig = FIGURES_DIR / "test_score_distributions_e1.png"
     thresh_fig = FIGURES_DIR / "threshold_calibration_e1.png"
@@ -722,29 +815,50 @@ with tab_results:
     col_a, col_b = st.columns(2)
     if score_dist_fig.exists():
         col_a.image(str(score_dist_fig), caption="Score distributions on test set — E1 seed 0")
+        with col_a.expander("ℹ️ About this chart", expanded=False):
+            st.caption(
+                "Compares the unusualness scores of real normal transactions vs. real fraud transactions. "
+                "Fraudulent transactions clearly receive much higher scores on average."
+            )
     if thresh_fig.exists():
         col_b.image(str(thresh_fig), caption="Threshold calibration on validation set — E1 seed 0")
+        with col_b.expander("ℹ️ About this chart", expanded=False):
+            st.caption(
+                "Shows how we picked the alarm cutoff using only normal transactions: "
+                "we set the limit so that only the top 1% most unusual normal transactions would trigger an alert."
+            )
 
     if thresh_sens_fig.exists():
         with st.expander("Threshold sensitivity figure (Colab)"):
             st.image(str(thresh_sens_fig))
+            with st.expander("ℹ️ About this chart", expanded=False):
+                st.caption(
+                    "Shows how detection accuracy and false alarm rates change depending on how strict or lenient the alert cutoff is."
+                )
 
     # ── Comparison figure ─────────────────────────────────────────────────
     comp_score_fig = FIGURES_DIR / "comparison_score_distributions.png"
     if comp_score_fig.exists():
         with st.expander("Score distributions: E1 vs E2"):
             st.image(str(comp_score_fig))
+            with st.expander("ℹ️ About this chart", expanded=False):
+                st.caption(
+                    "Compares how well E1 vs. E2 separates fraud from normal purchases. "
+                    "When fraud is accidentally included during training (E2), the model gets used to it and becomes worse at flagging new fraud."
+                )
 
     # ── EDA figures ───────────────────────────────────────────────────────
     st.subheader("EDA Figures")
     eda_cols = st.columns(2)
     eda_figs = [
-        ("eda_overview.png", "Dataset overview"),
-        ("eda_feature_distributions.png", "Feature distributions"),
-        ("eda_class_comparison.png", "Class comparison"),
-        ("eda_correlations.png", "Correlations"),
+        ("eda_overview.png", "Dataset overview", "Gives a big-picture view of the dataset: how many transactions are normal vs. fraud (only 0.17%), and how transaction volume changes over the 2-day period."),
+        ("eda_feature_distributions.png", "Feature distributions", "Shows the range and shape of each transaction feature. Most transactions cluster near the middle, with a few extreme outliers."),
+        ("eda_class_comparison.png", "Class comparison", "Compares normal transactions vs. fraud side by side for each feature, revealing that certain features behave very differently during fraud."),
+        ("eda_correlations.png", "Correlations", "A grid showing how strongly different features move together. Darker squares highlight features that are closely linked, such as transaction Amount and specific patterns."),
     ]
-    for idx, (fname, cap) in enumerate(eda_figs):
+    for idx, (fname, cap, desc) in enumerate(eda_figs):
         p = FIGURES_DIR / fname
         if p.exists():
             eda_cols[idx % 2].image(str(p), caption=cap)
+            with eda_cols[idx % 2].expander("ℹ️ About this chart", expanded=False):
+                st.caption(desc)
