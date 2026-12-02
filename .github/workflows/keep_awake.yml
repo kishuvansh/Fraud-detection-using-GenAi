@@ -1,0 +1,59 @@
+name: Keep Streamlit App Awake
+
+on:
+  schedule:
+    # Runs every 12 hours (at 00:00 and 12:00 UTC) to prevent Streamlit Community Cloud from sleeping
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+
+jobs:
+  wake-app:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Playwright & Chromium
+        run: |
+          pip install playwright
+          playwright install chromium
+
+      - name: Wake Streamlit App
+        env:
+          STREAMLIT_APP_URL: ${{ vars.STREAMLIT_APP_URL || secrets.STREAMLIT_APP_URL }}
+        run: |
+          if [ -z "$STREAMLIT_APP_URL" ]; then
+            echo "Error: STREAMLIT_APP_URL is not set."
+            echo "Add it under GitHub repo -> Settings -> Secrets and variables -> Actions -> Variables (name: STREAMLIT_APP_URL)."
+            exit 1
+          fi
+
+          python - << 'EOF'
+          import os
+          from playwright.sync_api import sync_playwright
+
+          url = os.environ["STREAMLIT_APP_URL"].strip()
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              page = browser.new_page()
+              print(f"Visiting {url} ...")
+              page.goto(url, wait_until="domcontentloaded", timeout=60000)
+              page.wait_for_timeout(5000)
+
+              # If Streamlit Cloud put the app to sleep, click the wake-up button
+              wake_btn = page.locator("button:has-text('Yes, get this app back up!')")
+              if wake_btn.count() > 0:
+                  print("App was sleeping. Clicking wake-up button...")
+                  wake_btn.first.click()
+                  page.wait_for_timeout(15000)
+              else:
+                  print("App is already awake.")
+
+              print("Page title:", page.title())
+              browser.close()
+          EOF
